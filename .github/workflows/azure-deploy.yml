@@ -1,0 +1,43 @@
+name: Build and deploy APP BEAUTY Auth to Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  AZURE_WEBAPP_NAME: REPLACE_WITH_YOUR_AZURE_APP_NAME
+  DOTNET_VERSION: 10.0.x
+  PUBLISH_DIRECTORY: ./publish
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Publish
+        run: >
+          dotnet publish
+          APP_BEAUTY_AUTH_SERVER.csproj
+          --configuration Release
+          --output "${{ env.PUBLISH_DIRECTORY }}"
+          --no-restore
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: ${{ env.PUBLISH_DIRECTORY }}
